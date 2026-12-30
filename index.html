@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arık water garden</title>
+<meta name="claude:search" content="Arık is a calm browser puzzle game. The player turns stone tiles to lead water from a fountain to every plant in a courtyard garden, and plants bloom as water arrives. It has 60 levels in five illustrated gardens, a daily garden, random free gardens and 12 languages, with no timer. A pipe or net rotation puzzle.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;700;800&family=Yeseva+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;color-scheme:light;background:var(--ground);color:var(--ink);font:500 17px/1.5 "Nunito Sans",system-ui,"Noto Sans",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Yeseva One",Georgia,"Noto Serif",serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+[hidden]{display:none!important}
+button,select{font:inherit;font-weight:700;color:inherit;min-height:48px;border:0;border-radius:12px;padding:8px 18px;background:#fffaf2;color:#2b1a14;cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(.95)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #16202a}
+.main{background:var(--ink);color:#fff}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* home */
+.hero{position:relative;min-height:92vh;min-height:92svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 16px 32px;overflow:hidden}
+.hero>*:not(.scene){position:relative}
+.top{align-self:stretch;display:flex;justify-content:flex-end;gap:8px}
+.hero h1{font-size:clamp(64px,13vw,112px);margin-top:0}
+.hero .tag{max-width:22em;margin:10px auto 0;font-size:19px;font-weight:700;line-height:1.4}
+.cta{margin-top:auto;display:grid;gap:10px;width:min(340px,100%)}
+.cta button{min-height:58px;font-size:19px}
+.streak{font-weight:800;color:#fff;background:var(--ink);border-radius:12px;padding:6px 14px;justify-self:center}
+.band{padding:36px max(16px,calc(50vw - 560px));color:#fff;display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px 36px;align-items:center}
+.band .pl{width:150px;height:150px;display:block}
+.band h2{font-size:34px;margin-bottom:14px}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lv button{padding:6px 0 4px;min-height:58px;line-height:1.15;font-size:18px}
+.lv svg{display:block;margin:3px auto 0;width:42px;height:13px}
+.free{background:#2a2320;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row button{flex:1 1 130px}
+.how{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px 28px}
+.how li{display:flex;gap:14px;align-items:center}
+.how svg{width:72px;height:72px;flex:none}
+/* game */
+#game{position:relative;height:100vh;height:100dvh;min-height:520px;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;padding:10px 12px 14px;justify-items:center}
+#game>*:not(.scene){position:relative}
+.bar{width:min(680px,100%);display:flex;align-items:center;gap:8px}
+.bar h2{flex:1;font-size:24px;text-align:center}
+.bar button{padding:0;width:48px;flex:none;display:grid;place-items:center}
+.bar svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.info{width:min(680px,100%);text-align:center;background:#fffaf2;color:#2b1a14;border-radius:12px;padding:6px 12px}
+.nums{display:flex;justify-content:space-around;gap:10px;font-size:16px}
+.nums b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+#tip{font-size:16px;line-height:1.35;padding-top:4px;border-top:1px solid #2b1a1426;margin-top:4px}
+#board{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.tools{width:min(680px,100%);display:flex;gap:8px;min-height:60px}
+.tools button{flex:1;padding:6px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;justify-content:center;line-height:1.2;min-height:60px}
+#win{width:min(680px,100%);background:#fffaf2;color:#2b1a14;border-radius:16px;padding:14px 16px;display:grid;gap:10px;text-align:center}
+#win h2{font-size:28px;outline:0;box-shadow:none}
+#win button:not(.main){background:#ecdcc6}
+#win .fl{width:132px;height:42px;margin:auto;display:block}
+#win .main{background:#2b1a14}
+/* tiles */
+.t{cursor:pointer;outline:0}
+.t.lock{cursor:default}
+.t:focus-visible{box-shadow:none}
+.t .ring{fill:none;stroke:none}
+.t:focus-visible .ring{stroke:#fff;stroke-width:6}
+.spin{transform-origin:50px 50px;transition:transform .26s cubic-bezier(.3,.9,.4,1.15)}
+.w{opacity:0;transition:opacity .16s}
+.wet{opacity:1;transition:opacity .32s var(--d,0s)}
+.bud{transition:opacity .3s}
+.bloom{transform-origin:50px 50px;transform:scale(.2);opacity:0;transition:transform .3s,opacity .2s}
+.on .bloom{transform:none;opacity:1;transition:transform .7s cubic-bezier(.3,1.5,.5,1) var(--d,0s),opacity .3s var(--d,0s)}
+.on .bud{opacity:0;transition-delay:var(--d,0s)}
+.rip{transform-origin:50px 50px;animation:rip 2.6s ease-out infinite}
+@keyframes rip{from{transform:scale(.25);opacity:1}to{transform:scale(1);opacity:0}}
+@media(max-width:640px){
+.band{grid-template-columns:76px minmax(0,1fr);gap:14px 14px;padding-block:28px}
+.band .pl{width:76px;height:76px}.band h2{font-size:28px;margin:0}
+.band.g{align-items:center}.band .lv{grid-column:1/-1}
+.free{grid-template-columns:minmax(0,1fr)}
+.tools button{font-size:15px}}
+@media(min-width:641px){.band .pl{grid-row:1/3}.band.g h2{align-self:end;margin:0}.band .lv{align-self:start}}
+@media(max-height:620px){#tip{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="home">
+  <section class="hero">
+    <svg class="scene" aria-hidden="true"></svg>
+    <div class="top"><select id="lang" aria-label="Language"></select></div>
+    <div><h1>Arık</h1><p class="tag" data-t="tag"></p></div>
+    <div class="cta">
+      <p class="streak" id="streak" hidden></p>
+      <button class="main" id="play"></button>
+      <button id="daily"></button>
+    </div>
+  </section>
+  <div id="gardens"></div>
+  <section class="band free">
+    <h2 data-t="free"></h2>
+    <div class="row" id="sizes"><button id="fs" data-t="small"></button><button id="fm" data-t="medium"></button><button id="fl" data-t="large"></button></div>
+    <ul class="how" id="how"></ul>
+  </section>
+</main>
+<main id="game" hidden>
+  <svg class="scene" aria-hidden="true"></svg>
+  <div class="bar">
+    <button id="back"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></button>
+    <h2 id="name"></h2>
+    <button id="snd"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="son" d="M16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path id="soff" d="m17 9 5 6m0-6-5 6"/></svg></button>
+  </div>
+  <div class="info">
+    <div class="nums"><span><span data-t="turns"></span> <b id="nt"></b></span><span><span data-t="target"></span> <b id="np"></b></span><span><span data-t="plants"></span> <b id="nf"></b></span></div>
+    <p id="tip"></p>
+  </div>
+  <svg id="board" direction="ltr" role="group"></svg>
+  <div class="tools" id="tools">
+    <button id="undo"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg><span data-t="undo"></span></button>
+    <button id="again"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg><span data-t="restart"></span></button>
+    <button id="hint"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z"/></svg><span data-t="hint"></span></button>
+  </div>
+  <div id="win" hidden>
+    <h2 data-t="win" tabindex="-1" id="wh"></h2>
+    <svg class="fl" id="wf" viewBox="0 0 132 42"></svg>
+    <div class="row"><button id="copy"></button><button id="re" data-t="restart"></button><button class="main" id="next"></button></div>
+  </div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+/* ---------- languages ---------- */
+const K='tag play cont daily free small medium large turns target plants undo restart hint next home sound win copy copied streak done h1 h2 h3 h4 level wet dry'.split(' ');
+const L={
+en:['English','Turn the stones and lead the water to every plant. No clock, no hurry.','Play','Continue','Today’s garden','Free garden','Small','Medium','Large','Turns','Target','Plants','Undo','Restart','Hint','Next garden','Home','Sound','The garden is in bloom','Copy result','Copied','Days in a row: ','Done','Tap a stone to turn it. Bring water from the fountain to every plant.','Stones with four studs are fixed and cannot turn.','On a bridge, two channels cross without mixing.','Stones with the same mark turn together.','Level','watered','dry',['Orange grove','Tulip court','Protea terrace','Lotus pond','Cherry garden']],
+tr:['Türkçe','Taşları çevir, suyu her bitkiye ulaştır. Süre yok, acele yok.','Oyna','Devam et','Bugünün bahçesi','Serbest bahçe','Küçük','Orta','Büyük','Hamle','Hedef','Bitki','Geri al','Baştan','İpucu','Sıradaki bahçe','Ana sayfa','Ses','Bahçe çiçek açtı','Sonucu kopyala','Kopyalandı','Üst üste gün: ','Tamam','Çevirmek için taşa dokun. Suyu çeşmeden her bitkiye ulaştır.','Dört perçinli taşlar sabittir, dönmez.','Köprüde iki kanal birbirine karışmadan geçer.','Aynı işareti taşıyan taşlar birlikte döner.','Bölüm','sulandı','kuru',['Portakal bahçesi','Lale avlusu','Protea terası','Nilüfer havuzu','Kiraz bahçesi']],
+es:['Español','Gira las piedras y lleva el agua a cada planta. Sin reloj, sin prisa.','Jugar','Continuar','Jardín de hoy','Jardín libre','Pequeño','Mediano','Grande','Giros','Meta','Plantas','Deshacer','Reiniciar','Pista','Siguiente jardín','Inicio','Sonido','El jardín ha florecido','Copiar resultado','Copiado','Días seguidos: ','Hecho','Toca una piedra para girarla. Lleva el agua de la fuente a cada planta.','Las piedras con cuatro remaches son fijas y no giran.','En un puente, dos canales se cruzan sin mezclarse.','Las piedras con la misma marca giran juntas.','Nivel','con agua','seca',['Naranjal','Patio de tulipanes','Terraza de proteas','Estanque de lotos','Jardín de cerezos']],
+pt:['Português','Gire as pedras e leve a água a cada planta. Sem relógio, sem pressa.','Jogar','Continuar','Jardim de hoje','Jardim livre','Pequeno','Médio','Grande','Giros','Meta','Plantas','Desfazer','Recomeçar','Dica','Próximo jardim','Início','Som','O jardim floresceu','Copiar resultado','Copiado','Dias seguidos: ','Pronto','Toque numa pedra para girá-la. Leve a água da fonte a cada planta.','Pedras com quatro rebites são fixas e não giram.','Numa ponte, dois canais se cruzam sem se misturar.','Pedras com a mesma marca giram juntas.','Nível','com água','seca',['Laranjal','Pátio das tulipas','Terraço das próteas','Lago dos lótus','Jardim das cerejeiras']],
+fr:['Français','Tournez les pierres et menez l’eau à chaque plante. Sans chrono, sans hâte.','Jouer','Continuer','Jardin du jour','Jardin libre','Petit','Moyen','Grand','Tours','Objectif','Plantes','Annuler','Recommencer','Indice','Jardin suivant','Accueil','Son','Le jardin est en fleurs','Copier le résultat','Copié','Jours d’affilée : ','Terminé','Touchez une pierre pour la tourner. Menez l’eau de la fontaine à chaque plante.','Les pierres à quatre rivets sont fixes et ne tournent pas.','Sur un pont, deux canaux se croisent sans se mêler.','Les pierres portant la même marque tournent ensemble.','Niveau','arrosée','sèche',['Orangeraie','Cour des tulipes','Terrasse des protéas','Bassin aux lotus','Jardin des cerisiers']],
+de:['Deutsch','Drehe die Steine und leite das Wasser zu jeder Pflanze. Keine Uhr, keine Eile.','Spielen','Weiterspielen','Garten des Tages','Freier Garten','Klein','Mittel','Groß','Züge','Ziel','Pflanzen','Zurück','Neu starten','Tipp','Nächster Garten','Startseite','Ton','Der Garten blüht','Ergebnis kopieren','Kopiert','Tage in Folge: ','Fertig','Tippe auf einen Stein, um ihn zu drehen. Leite das Wasser vom Brunnen zu jeder Pflanze.','Steine mit vier Nieten sind fest und drehen sich nicht.','Auf einer Brücke kreuzen sich zwei Kanäle, ohne sich zu mischen.','Steine mit demselben Zeichen drehen sich gemeinsam.','Level','bewässert','trocken',['Orangenhain','Tulpenhof','Protea-Terrasse','Lotusteich','Kirschgarten']],
+it:['Italiano','Gira le pietre e porta l’acqua a ogni pianta. Senza tempo, senza fretta.','Gioca','Continua','Giardino di oggi','Giardino libero','Piccolo','Medio','Grande','Mosse','Obiettivo','Piante','Annulla','Ricomincia','Aiuto','Prossimo giardino','Home','Audio','Il giardino è in fiore','Copia risultato','Copiato','Giorni di fila: ','Fatto','Tocca una pietra per girarla. Porta l’acqua dalla fontana a ogni pianta.','Le pietre con quattro borchie sono fisse e non girano.','Su un ponte due canali si incrociano senza mescolarsi.','Le pietre con lo stesso segno girano insieme.','Livello','irrigata','secca',['Aranceto','Corte dei tulipani','Terrazza delle protee','Stagno dei loti','Giardino dei ciliegi']],
+ru:['Русский','Поворачивайте камни и ведите воду к каждому растению. Без таймера и спешки.','Играть','Продолжить','Сад дня','Свободный сад','Малый','Средний','Большой','Ходы','Цель','Растения','Отменить','Заново','Подсказка','Следующий сад','Главная','Звук','Сад расцвёл','Скопировать итог','Скопировано','Дней подряд: ','Готово','Нажмите на камень, чтобы повернуть его. Проведите воду от фонтана к каждому растению.','Камни с четырьмя заклёпками закреплены и не вращаются.','На мосту два канала пересекаются, не смешиваясь.','Камни с одинаковым знаком вращаются вместе.','Уровень','полито','сухо',['Апельсиновая роща','Двор тюльпанов','Терраса протей','Пруд лотосов','Вишнёвый сад']],
+ar:['العربية','أدِر الأحجار وأوصل الماء إلى كل نبتة. بلا وقت محدد وبلا عجلة.','العب','متابعة','حديقة اليوم','حديقة حرة','صغيرة','متوسطة','كبيرة','الحركات','الهدف','النباتات','تراجع','من البداية','تلميح','الحديقة التالية','الرئيسية','الصوت','أزهرت الحديقة','نسخ النتيجة','تم النسخ','أيام متتالية: ','تم','اضغط على الحجر لتديره. أوصل الماء من النافورة إلى كل نبتة.','الأحجار ذات المسامير الأربعة ثابتة ولا تدور.','على الجسر تتقاطع قناتان دون أن تختلطا.','الأحجار التي تحمل العلامة نفسها تدور معًا.','المستوى','مروية','جافة',['بستان البرتقال','فناء التوليب','شرفة البروتيا','بركة اللوتس','حديقة الكرز']],
+hi:['हिन्दी','पत्थर घुमाइए और हर पौधे तक पानी पहुँचाइए। न घड़ी, न जल्दी।','खेलें','जारी रखें','आज का बगीचा','मुक्त बगीचा','छोटा','मध्यम','बड़ा','चालें','लक्ष्य','पौधे','वापस लें','फिर से','संकेत','अगला बगीचा','होम','ध्वनि','बगीचा खिल उठा','परिणाम कॉपी करें','कॉपी हो गया','लगातार दिन: ','पूरा','घुमाने के लिए पत्थर को छुएँ। फव्वारे से हर पौधे तक पानी पहुँचाएँ।','चार कीलों वाले पत्थर स्थिर हैं, वे नहीं घूमते।','पुल पर दो नहरें मिले बिना एक-दूसरे को पार करती हैं।','एक जैसे निशान वाले पत्थर साथ घूमते हैं।','स्तर','सिंचित','सूखा',['संतरे का बाग','ट्यूलिप आँगन','प्रोटिया छत','कमल ताल','चेरी बगीचा']],
+zh:['中文','转动石块，把水引向每一株植物。不计时，不着急。','开始','继续','今日花园','自由花园','小','中','大','步数','目标','植物','撤销','重来','提示','下一座花园','主页','声音','花园盛开了','复制结果','已复制','连续天数：','完成','点击石块即可转动。把水从喷泉引到每一株植物。','带四颗铆钉的石块是固定的，不能转动。','在桥上，两条水渠交叉而不相通。','标记相同的石块会一起转动。','关卡','已浇水','干燥',['橘园','郁金香庭院','帝王花露台','莲花池','樱花园']],
+ja:['日本語','石を回して、すべての植物に水を届けよう。時間制限なし、急がなくて大丈夫。','あそぶ','つづける','今日の庭','フリーの庭','小','中','大','手数','目標','植物','戻す','最初から','ヒント','次の庭','ホーム','音','庭が咲きました','結果をコピー','コピーしました','連続日数：','完了','石をタップすると回ります。噴水の水をすべての植物に届けましょう。','四つの鋲がある石は固定されていて回りません。','橋では二本の水路が混ざらずに交差します。','同じ印の石は一緒に回ります。','レベル','水あり','乾燥',['オレンジの園','チューリップの中庭','プロテアのテラス','蓮の池','桜の庭']]};
+const tr=k=>L[S.lang][K.indexOf(k)+1],gn=g=>L[S.lang][K.length+1][g],num=n=>n.toLocaleString(S.lang);
+
+/* ---------- palettes ---------- */
+const P=[
+{s1:'#f6b978',s2:'#fdebc8',h1:'#e3a578',h2:'#cc7f57',wall:'#f8e6cd',wsh:'#e2bf9a',ground:'#a94a2c',slab:'#efc497',edge:'#fbe2c1',tr:'#8a452c',wa:'#13a5ad',hi:'#b9f3ee',ac:'#f07b1d',ink:'#3d1a10',tree:'#3f6b3a',tl:'#5d8f49'},
+{s1:'#9fd0e2',s2:'#ecf6ee',h1:'#a9cdc9',h2:'#7bb0b4',wall:'#ffffff',wsh:'#cfe0e2',ground:'#1f5f80',slab:'#d9e8e4',edge:'#ffffff',tr:'#4f7785',wa:'#18a6cf',hi:'#d3f6ff',ac:'#d7263d',ink:'#0f2d3c',tree:'#2f6a55',tl:'#4c8f6d'},
+{s1:'#f09a8c',s2:'#fde2c9',h1:'#d98a86',h2:'#b7646f',wall:'#fbdcc8',wsh:'#e3ab9c',ground:'#74304a',slab:'#eec6b4',edge:'#fde3d6',tr:'#6d3546',wa:'#1fa0bd',hi:'#c4f1f7',ac:'#e0457a',ink:'#3c1226',tree:'#5a6b45',tl:'#7f9160'},
+{s1:'#a8d8bd',s2:'#f6f4cf',h1:'#94c4a0',h2:'#64a184',wall:'#f7f3dc',wsh:'#d5d3ae',ground:'#235c4a',slab:'#d3dcbb',edge:'#eef2d8',tr:'#48695a',wa:'#2398c6',hi:'#cdeffb',ac:'#e86fa0',ink:'#0f3227',tree:'#2f7150',tl:'#4f9a68'},
+{s1:'#b9a9dc',s2:'#fde0e6',h1:'#b3a4cf',h2:'#8f82b3',wall:'#fbf1f2',wsh:'#d8c9d6',ground:'#4c4569',slab:'#dcd5e1',edge:'#f6f1f7',tr:'#5f5778',wa:'#2f95d3',hi:'#d4ecff',ac:'#e6688f',ink:'#261f3d',tree:'#e58aa8',tl:'#f8bccb'}];
+
+/* ---------- drawing ---------- */
+const C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const pet=(n,rx,ry,d,f,a=0)=>Array.from({length:n},(_,i)=>`<ellipse cx="50" cy="${50-d}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a+i*360/n} 50 50)"/>`).join('');
+const ringC=(n,d,r,f,a=0)=>Array.from({length:n},(_,i)=>{const t=(a+i*360/n)*Math.PI/180;return C((50+d*Math.sin(t)).toFixed(1),(50-d*Math.cos(t)).toFixed(1),r,f)}).join('');
+const BL=[
+ ()=>C(53,55,33,'#24401f','opacity=".35"')+ringC(7,20,14,'#3b7a35')+C(50,50,20,'#3b7a35')+ringC(6,15,9,'#62a346',-35)+C(45,43,12,'#7dbb55')+[[34,38],[60,32],[68,54],[50,55],[36,62],[56,72]].map(([x,y])=>C(x+1,y+2,6.500,'#a84a0c')+C(x,y,6.500,'#ff8d1f')+C(x-2,y-2,2,'#ffd08a')).join(''),
+ ()=>pet(4,7,20,24,'#3f8f5c',45)+pet(3,14,20,14,'#b3142c',60)+pet(3,13,20,13,'#e8304a')+pet(3,5,13,14,'#ff7484')+C(50,50,8,'#ffd84d')+ringC(6,5,1.600,'#3a1420'),
+ ()=>pet(6,8,18,24,'#6d8a55',15)+pet(12,6,17,20,'#c92f66')+pet(12,5.500,14,16,'#f0709a',15)+pet(10,4,9,10,'#ffc2d3')+C(50,50,10,'#fff0e6')+ringC(8,6,1.700,'#c98a7a'),
+ ()=>C(50,50,34,'#2c7d57')+C(50,50,34,'none','stroke="#4fa676" stroke-width="3"')+pet(8,8,17,17,'#e76ea1')+pet(8,7,14,13,'#ffa9c9',22)+pet(6,5,9,8,'#ffe0ec')+C(50,50,6,'#ffd34a'),
+ ()=>C(53,55,33,'#2c2145','opacity=".3"')+ringC(7,20,14,'#d9668c')+C(50,50,20,'#d9668c')+ringC(6,16,11,'#f394b1',-30)+ringC(5,10,9,'#ffc4d3',-20)+[[36,36],[62,36],[50,54],[68,58],[36,64]].map(([x,y])=>`<g transform="translate(${x-50} ${y-50})">${pet(5,2.600,3.600,3.800,'#fff')}${C(50,50,1.800,'#d9427a')}</g>`).join('')];
+const bud=()=>C(50,50,27,'#7b5138')+C(50,50,27,'none','stroke="#a87a58" stroke-width="3"')+pet(3,5,11,10,'#8d8b5a',20)+C(50,50,6,'#b5a86c');
+const plant=g=>`<g class="bud">${bud()}</g><g class="bloom">${BL[g]()}</g>`;
+const small=(g,x,y,s,on)=>`<g transform="translate(${x} ${y}) scale(${s})" ${on?'':'opacity=".22"'}>${on?BL[g]():C(50,50,30,'#2b1a14')}</g>`;
+const stars=(g,n,w,h)=>[0,1,2].map(i=>small(g,i*w,0,h/100,i<n)).join('');
+
+function scene(el,g){const p=P[g],id=el.parentNode.id||'h';
+ el.setAttribute('viewBox','0 0 1200 900');el.setAttribute('preserveAspectRatio','xMidYMax slice');
+ const cyp=(x,y,h)=>`<path d="M${x} ${y-h}C${x+h*.2} ${y-h*.5} ${x+h*.18} ${y} ${x} ${y}S${x-h*.2} ${y-h*.5} ${x} ${y-h}" fill="${p.tree}"/><path d="M${x} ${y-h}C${x-h*.2} ${y-h*.5} ${x-h*.17} ${y} ${x-h*.04} ${y}C${x-h*.09} ${y-h*.4} ${x-h*.04} ${y-h*.7} ${x} ${y-h}" fill="${p.tl}"/>`;
+ const tree=(x,y,r)=>`<path d="M${x-r*.1} ${y}L${x-r*.05} ${y-r*1.300}h${r*.12}L${x+r*.12} ${y}z" fill="#6a4030"/>`+[[0,-1.900,.75],[-.6,-1.500,.6],[.6,-1.500,.6],[0,-1.300,.6]].map(([a,b,c])=>C(x+a*r,y+b*r,c*r,p.tree)).join('')+[[-.2,-2.100,.45],[-.7,-1.650,.35],[.4,-1.700,.35]].map(([a,b,c])=>C(x+a*r,y+b*r,c*r,p.tl)).join('')+(g==0?[[-.5,-1.300],[.2,-1.500],[.6,-1.350],[-.1,-1.900],[.3,-2.100],[-.8,-1.700]].map(([a,b])=>C(x+a*r,y+b*r,r*.09,p.ac)).join(''):'');
+ const T=g==0||g==4?tree:(x,y,r)=>cyp(x,y,r*2.900);
+ const arch=(x,w,h)=>`<path d="M${x-w/2} 610V${610-h}C${x-w/2} ${610-h-w*.45} ${x-w*.2} ${610-h-w*.6} ${x} ${610-h-w*.85}C${x+w*.2} ${610-h-w*.6} ${x+w/2} ${610-h-w*.45} ${x+w/2} ${610-h}V610z"`;
+ el.innerHTML=`<defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="${p.s1}"/><stop offset=".62" stop-color="${p.s2}"/></linearGradient><linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="${p.hi}"/><stop offset=".5" stop-color="${p.wa}"/></linearGradient></defs>
+ <rect width="1200" height="900" fill="url(#${id}s)"/>${C(740,330,58,'#fff','opacity=".75"')}
+ <path d="M0 440C180 330 330 420 520 370S860 300 1200 420V700H0z" fill="${p.h1}"/><path d="M0 500C220 420 380 520 640 450S1000 420 1200 510V700H0z" fill="${p.h2}"/>
+ ${[60,180,300,430,770,900,1020,1140].map((x,i)=>cyp(x,560,130+i%3*30)).join('')}
+ <path d="M0 500H1200V640H0z" fill="${p.wall}"/><path d="M0 500H1200v12H0z" fill="${p.ac}"/>
+ ${[90,210,330,870,990,1110].map(x=>arch(x,64,38)+` fill="${p.wsh}"/>`).join('')}
+ <path d="M480 640V430H720V640z" fill="${p.wall}"/><path d="M690 430h30v210h-30z" fill="${p.wsh}"/><path d="M466 416H734v18H466z" fill="${p.ac}"/>
+ ${arch(600,150,70)} fill="${p.wsh}"/>${arch(600,126,62)} fill="${p.h2}"/><path d="M537 575C570 560 630 566 663 552V612H537z" fill="${p.tree}"/>
+ <path d="M0 610H1200V900H0z" fill="${p.ground}"/><path d="M0 610H1200v10H0z" fill="#0002"/>
+ <path d="M560 612H640L800 900H400z" fill="${p.edge}"/><path d="M572 612H628L752 900H448z" fill="${p.tr}"/><path d="M576 618H624L738 900H462z" fill="url(#${id}w)"/>
+ ${[650,690,745,815].map((y,i)=>`<path d="M${590-i*12} ${y}h${22+i*10}M${612+i*6} ${y+12}h${14+i*8}" stroke="#fff" stroke-width="${2+i}" stroke-linecap="round" opacity=".55"/>`).join('')}
+ ${T(452,665,46)+T(748,665,46)+T(330,740,70)+T(870,740,70)+T(130,850,105)+T(1070,850,105)}
+ ${[[470,720],[726,720],[425,800],[772,800]].map(([x,y],i)=>`<g transform="translate(${x-30} ${y-32}) scale(${.5+(i>1)*.2})">${BL[g]()}</g>`).join('')}`}
+
+/* tile pictures; masks: N1 E2 S4 W8 */
+const ARM=['50 0','100 50','50 100','0 50'];
+function chan(m,cls=''){const p=P[pal],a=[0,1,2,3].filter(d=>m>>d&1);let d,c='';
+ if(a.length==2&&(a[1]-a[0])%2)d=`M${ARM[a[0]]}Q50 50 ${ARM[a[1]]}`;
+ else if(a.length==2)d=`M${ARM[a[0]]}L${ARM[a[1]]}`;
+ else{d=a.map(i=>`M50 50L${ARM[i]}`).join('');c=1}
+ const s=(w,f,x='')=>`<path d="${d}" fill="none" stroke="${f}" stroke-width="${w}" ${x}/>`+(c?C(50,50,w/2,f):'');
+ return s(38,p.edge)+s(31,p.tr)+`<g class="w ${cls}">${s(24,p.wa)}<path d="${d}" fill="none" stroke="${p.hi}" stroke-width="3" stroke-dasharray="11 9" stroke-linecap="round"/></g>`}
+const slab=()=>`<rect x="4" y="7" width="94" height="92" rx="9" fill="#0003"/><rect x="3" y="3" width="94" height="93" rx="9" fill="${P[pal].slab}"/><path d="M8 5H92" stroke="${P[pal].edge}" stroke-width="3" stroke-linecap="round"/>`;
+const mark=k=>`<g>${C(17,17,12.500,'#2b1a14')}${['<circle cx="17" cy="17" r="5.500" fill="#fff"/>','<path d="M17 9.500l7 12H10z" fill="#fff"/>','<path d="M11.500 11.500h11v11h-11z" fill="#fff"/>'][k]}</g>`;
+const studs=()=>[[14,14],[86,14],[14,85],[86,85]].map(([x,y])=>C(x,y+1.500,6,'#0005')+C(x,y,6,'#5b4a44')+C(x-1.500,y-1.500,2,'#fff')).join('');
+const bridge=()=>`${chan(5,'w0')}<path d="M0 25H100V75H0z" fill="${P[pal].slab}"/><path d="M0 70H100v9H0z" fill="#0003"/>${chan(10,'w1')}<path d="M0 28H100M0 72H100" stroke="${P[pal].edge}" stroke-width="7"/><path d="M0 32H100M0 76H100" stroke="${P[pal].tr}" stroke-width="2"/>`;
+const fount=()=>{const p=P[pal];return `<circle cx="51" cy="54" r="35" fill="#0003"/>${ringC(8,24,13,p.edge)}${C(50,50,27,p.tr)}${C(50,50,24,p.wa)}<circle class="rip" cx="50" cy="50" r="22" fill="none" stroke="${p.hi}" stroke-width="3"/>${pet(8,2.200,7,13,'#fff')}${C(50,50,7,p.edge)}${C(50,50,4,p.ac)}`};
+
+/* ---------- puzzle ---------- */
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rot=(m,r)=>(m<<r|m>>4-r)&15;
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const SZ=[[[3,3],[4,4],[5,5]],[[4,5],[5,5],[5,6]],[[5,5],[5,6],[6,6]],[[5,6],[6,6],[6,7]],[[6,6],[6,7],[7,8]]];
+function spec(id){ // garden, size and which rules are in play
+ if(id[0]=='d'){const h=hash(id);return{g:h%5,w:6,h:7,pin:2,br:1,ln:h%3}}
+ if(id[0]=='f'){const[,z,s]=id.split('-'),k='sml'.indexOf(z);return{g:hash(s)%5,w:[4,5,7][k],h:[5,6,8][k],pin:k,br:k>0,ln:k}}
+ const[g,j]=id.split('-').map(Number),[w,h]=SZ[g][j<3?0:j<7?1:2];
+ return{g,w,h,pin:g?1+j%3:0,br:g>1,ln:g>2?1+(j%3>0)+(g>3&&j>6):0}}
+function make(id){const c=spec(id),R=rng(hash('arik'+id)),{w,h}=c,N=w*h,ri=n=>Math.floor(R()*n);
+ for(let tries=0;;tries++){
+  const m=Array(N).fill(0),br=Array(N).fill(false),deg=i=>[0,1,2,3].filter(d=>m[i]>>d&1).length;
+  const src=(h>>1)*w+(w>>1),act=[src],want=Math.round(N*(w<4?1:.9));let cnt=1;
+  const go=(i,d)=>{const x=i%w+DX[d],y=(i/w|0)+DY[d];return x<0||y<0||x>=w||y>=h?-1:y*w+x};
+  while(act.length&&cnt<want){
+   const k=R()<.6?act.length-1:ri(act.length),i=act[k];
+   const o=[];
+   if(!br[i]&&deg(i)<3)for(let d=0;d<4;d++){const n=go(i,d);if(n<0||m[i]>>d&1)continue;
+    if(!m[n]&&n!=src)o.push([d,n]);
+    else if(c.br&&n!=src&&!br[n]&&m[n]==(d%2?5:10)){const e=go(n,d);if(e>=0&&!m[e]&&e!=src)o.push([d,n,e],[d,n,e])}}
+   if(!o.length){act.splice(k,1);continue}
+   const[d,n,e]=o[ri(o.length)],b=(d+2)%4;
+   m[i]|=1<<d;
+   if(e!==undefined){br[n]=true;m[n]=15;m[e]|=1<<b;act.push(e)}else{m[n]|=1<<b;act.push(n)}
+   cnt++}
+  if(tries<200&&(deg(src)<2||cnt<want||(c.br&&!br.some(Boolean))))continue;
+  const lv={...c,id,N,m,br,src,go,pin:Array(N).fill(false),ln:Array(N).fill(-1),leaf:m.map((v,i)=>i!=src&&!br[i]&&deg(i)==1)};
+  const free=m.map((v,i)=>i).filter(i=>m[i]&&!br[i]&&i!=src);
+  for(let i=free.length;i-->1;){const j=ri(i+1);[free[i],free[j]]=[free[j],free[i]]}
+  for(let i=0;i<c.pin;i++)lv.pin[free.pop()]=true;
+  for(let i=0;i<c.ln;i++){lv.ln[free.pop()]=i;lv.ln[free.pop()]=i}
+  const grp=lv.grp=i=>lv.ln[i]<0?[i]:lv.ln.flatMap((v,j)=>v==lv.ln[i]?[j]:[]);
+  let off,par,q=0;
+  do{off=Array(N).fill(0);par=0;
+   for(let i=0;i<N;i++){const G=grp(i);if(!m[i]||br[i]||lv.pin[i]||G[0]!=i)continue;
+    const r=ri(4);G.forEach(j=>off[j]=r);let t=0;while(!G.every(j=>rot(m[j],(r+t)%4)==m[j]))t++;par+=t}
+  }while((par<N*.6||solved(lv,flow(lv,off)))&&q++<500);
+  lv.start=off;lv.par=par;return lv}}
+function flow(lv,off){const D=new Map([[lv.src*2,0]]),q=[[lv.src,0]];
+ const mk=(i,k)=>lv.br[i]?(k?10:5):rot(lv.m[i],off[i]%4);
+ for(const[i,k]of q){const M=mk(i,k),t=D.get(i*2+k);
+  for(let d=0;d<4;d++)if(M>>d&1){const n=lv.go(i,d);if(n<0||!lv.m[n])continue;
+   const c=lv.br[n]?d%2:0,o=(d+2)%4;if(mk(n,c)>>o&1&&!D.has(n*2+c)){D.set(n*2+c,t+1);q.push([n,c])}}}
+ return D}
+const solved=(lv,D)=>lv.leaf.every((l,i)=>!l||D.has(i*2));
+
+/* ---------- state ---------- */
+const KEY='arik.v1',LN=Object.keys(L);let S,lv,pal=0,view,D0=new Set(),els=[],cp=0;
+const today=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+const guess=()=>{for(const l of navigator.languages||[navigator.language||'en']){const k=l.slice(0,2).toLowerCase();if(L[k])return k}return'en'};
+
+/* ---------- sound ---------- */
+let ac;
+function note(f,t=0,v=.12,len=.9,type='sine'){if(!S.snd)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+len);
+ o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len+.05)}catch{}}
+const PEN=[392,440,523.3,587.3,659.3,784,880,1046.500];
+
+/* ---------- views ---------- */
+function vars(g){const s=document.body.style;for(const k of['ink','ground','ac'])s.setProperty('--'+k,P[g][k])}
+const nextLevel=()=>{for(let g=0;g<5;g++)for(let j=0;j<12;j++)if(!S.best[g+'-'+j])return g+'-'+j;return null};
+const live=()=>S.cur&&!S.cur.won&&S.cur.n>0&&(S.cur.id[0]!='d'||S.cur.id=='d'+today())?S.cur.id:null;
+function text(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang=='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+ $('back').ariaLabel=$('back').title=tr('home');$('snd').ariaLabel=$('snd').title=tr('sound')}
+function home(){view='home';lv=null;$('game').hidden=true;$('home').hidden=false;text();
+ const n=nextLevel(),g=n?+n[0]:4;vars(g);scene(document.querySelector('.hero .scene'),g);
+ $('play').textContent=tr(live()||Object.keys(S.best).length?'cont':'play');
+ const dd=S.best['d'+today()];$('daily').textContent=tr('daily')+(dd?' · '+tr('done'):'');
+ let k=S.best['d'+today()]?0:-1,c=0;while(S.best['d'+today(k)]){c++;k--}
+ $('streak').hidden=c<1;$('streak').textContent=tr('streak')+num(c);
+ $('gardens').innerHTML=P.map((p,g)=>`<section class="band g" style="background:${p.ground}"><svg class="pl" viewBox="8 8 84 84" aria-hidden="true">${BL[g]()}</svg><h2>${gn(g)}</h2><div class="lv">${Array.from({length:12},(_,j)=>{const b=S.best[g+'-'+j]||0;return`<button id="l${g}-${j}" data-l="${g}-${j}" aria-label="${gn(g)}, ${tr('level')} ${num(j+1)}, ${b}/3">${num(j+1)}<svg viewBox="0 0 42 13" aria-hidden="true">${stars(g,b,14.500,13)}</svg></button>`}).join('')}</div></section>`).join('');
+ pal=0;const pic=[slab()+`<g transform="rotate(20 50 50)">${chan(6,'wet')}</g>`,slab()+chan(5)+studs(),slab()+bridge().replaceAll('class="w ','class="w wet '),slab()+chan(3)+mark(1)];
+ $('how').innerHTML=pic.map((s,i)=>`<li><svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg><span>${tr('h'+(i+1))}</span></li>`).join('');}
+function open(id,resume){lv=make(id);view='game';pal=lv.g;
+ if(!(resume&&S.cur?.id==id&&S.cur.off?.length==lv.N))S.cur={id,off:[...lv.start],hist:[],n:0,hint:[],won:0};
+ $('home').hidden=true;$('game').hidden=false;scrollTo(0,0);vars(pal);scene(document.querySelector('#game>.scene'),pal);build();paint(true);save();$('board').querySelector('.t[tabindex="0"]')?.focus({preventScroll:true})}
+function build(){text();const c=S.cur,F=30,W=lv.w*100+F*2,H=lv.h*100+F*2,p=P[pal],b=$('board'),R=rng(hash(lv.id));
+ b.setAttribute('viewBox',`-4 -4 ${W+8} ${H+14}`);cp=Math.min(cp,lv.N-1);if(!lv.m[cp])cp=lv.src;
+ const dia=(x,y)=>`<path d="M${x} ${y-9}l9 9-9 9-9-9z" fill="${p.wall}"/><circle cx="${x}" cy="${y}" r="3.500" fill="${p.ac}"/>`;let fr='';
+ for(let i=0;i<lv.w*4+1;i++)fr+=dia(F+i*25,F/2)+dia(F+i*25,H-F/2);for(let i=1;i<lv.h*4;i++)fr+=dia(F/2,F+i*25)+dia(W-F/2,F+i*25);
+ b.innerHTML=`<rect x="2" y="8" width="${W}" height="${H}" rx="16" fill="#0004"/><rect width="${W}" height="${H}" rx="16" fill="${p.wa}"/><rect x="2" y="2" width="${W-4}" height="${H-4}" rx="14" fill="none" stroke="${p.edge}" stroke-width="4"/>${fr}<rect x="${F-3}" y="${F-3}" width="${W-F*2+6}" height="${H-F*2+6}" rx="8" fill="${p.tr}"/><g transform="translate(${F} ${F})">${lv.m.map((m,i)=>{
+  const x=i%lv.w*100,y=(i/lv.w|0)*100,at=`transform="translate(${x} ${y})"`;
+  if(!m)return`<g ${at}>${slab()}${C(50,52,35,'#0002')}${C(50,49,34,'#6b4a35')}${[0,1,2,3,4].map(()=>C(32+R()*36,31+R()*36,8+R()*7,R()<.5?'#4b8248':'#6fa35c')).join('')}</g>`;
+  const lock=lv.br[i]||lv.pin[i];
+  return`<g ${at}><g class="t ${lock?'lock':''}" data-i="${i}" role="button" tabindex="${i==cp?0:-1}">${slab()}${lv.br[i]?bridge():`<g class="spin">${chan(m)}</g>`}${i==lv.src?fount():''}${lv.leaf[i]?plant(pal):''}${lv.pin[i]?studs():''}${lv.ln[i]>=0?mark(lv.ln[i]):''}<g class="hp"></g><rect class="ring" x="6" y="6" width="88" height="88" rx="8" pointer-events="none"/></g></g>`}).join('')}</g>`;
+ els=[];b.querySelectorAll('.t').forEach(e=>els[+e.dataset.i]=e);
+ D0=new Set();
+ $('name').textContent=lv.id[0]=='d'?tr('daily'):lv.id[0]=='f'?tr('free'):`${gn(lv.g)} ${num(+lv.id.split('-')[1]+1)}`;
+ b.setAttribute('aria-label',$('name').textContent);
+ const j=lv.id.split('-')[1];$('tip').textContent=lv.id[0]=='d'||lv.id[0]=='f'?'':j<3?tr('h'+Math.min(4,lv.g+1)):'';$('tip').hidden=!$('tip').textContent}
+function paint(quiet){const c=S.cur,D=flow(lv,c.off);let done=0,all=0,fresh=0;
+ els.forEach((e,i)=>{
+  const w=D.has(i*2)||D.has(i*2+1),dl=k=>quiet?'0s':(D0.has(i*2+k)?0:(D.get(i*2+k)||0)*.045)+'s';
+  if(lv.br[i])[0,1].forEach(k=>{const q=e.querySelector('.w'+k);q.style.setProperty('--d',dl(k));q.classList.toggle('wet',D.has(i*2+k))});
+  else{e.querySelector('.spin').style.transform=`rotate(${c.off[i]*90}deg)`;const q=e.querySelector('.w');q.style.setProperty('--d',dl(0));q.classList.toggle('wet',w)}
+  if(lv.leaf[i]){all++;if(w){done++;if(!D0.has(i*2)&&!quiet)note(PEN[(done+i)%8],D.get(i*2)*.045+.05+fresh++*.05)}e.style.setProperty('--d',dl(0));e.classList.toggle('on',w)}
+  if(c.hint.includes(i)&&!lv.pin[i]){e.querySelector('.hp').innerHTML=studs();e.classList.add('lock')}
+  e.setAttribute('aria-label',`${num((i/lv.w|0)+1)}, ${num(i%lv.w+1)}: ${lv.leaf[i]?tr('plants')+', ':''}${tr(w?'wet':'dry')}`)});
+ D0=new Set(D.keys());
+ $('nt').textContent=num(c.n);$('np').textContent=num(lv.par);$('nf').textContent=num(done)+' / '+num(all);
+ $('undo').disabled=!c.hist.length;$('undo').style.opacity=c.hist.length?1:.6;
+ $('son').style.display=S.snd?'':'none';$('soff').style.display=S.snd?'none':'';
+ if(done==all&&!c.won){const r=c.hint.length?2:c.n<=Math.ceil(lv.par*1.3)?3:c.n<=lv.par*2?2:1;c.won=r;
+  if(lv.id[0]!='f')S.best[lv.id]=Math.max(S.best[lv.id]||0,r);
+  [0,2,4,5,7].forEach((k,i)=>note(PEN[k],.6+i*.13,.13,1.6,'triangle'))}
+ $('tools').hidden=!!c.won;$('win').hidden=!c.won;
+ if(c.won){$('wf').innerHTML=stars(pal,c.won,45,42);$('wf').setAttribute('aria-label',c.won+'/3');$('copy').textContent=tr('copy');$('next').textContent=tr(lv.id[0]=='d'||!nxt()?'home':'next');if(!quiet)$('wh').focus({preventScroll:true})}
+ save()}
+const nxt=()=>{if(lv.id[0]=='f')return'f-'+lv.id[2]+'-'+Date.now().toString(36);const[g,j]=lv.id.split('-').map(Number);return j<11?g+'-'+(j+1):g<4?g+1+'-0':null};
+function turn(i){const c=S.cur;if(!lv||c.won||!lv.m[i]||lv.br[i]||lv.pin[i]||c.hint.includes(i)){if(!c.won)note(130,0,.08,.12,'triangle');return}
+ lv.grp(i).forEach(j=>c.off[j]++);c.hist.push(i);c.n++;note(196,0,.1,.1,'triangle');note(294,.03,.05,.08,'triangle');paint()}
+function hint(){const c=S.cur;if(c.won)return;
+ // walk outward from the fountain along the solution; fix the first stone that is wrong
+ const D=flow(lv,Array(lv.N).fill(0)),bad=i=>!lv.br[i]&&rot(lv.m[i],c.off[i]%4)!=lv.m[i];
+ const i=[...D.keys()].map(k=>k>>1).find(bad);if(i===undefined)return;
+ const G=lv.grp(i);let t=0;while(!G.every(j=>rot(lv.m[j],(c.off[j]+t)%4)==lv.m[j]))t++;
+ G.forEach(j=>{c.off[j]+=t;c.hint.push(j)});c.hist=[];note(523,0,.08,.5);paint()}
+
+/* ---------- events ---------- */
+$('lang').innerHTML=LN.map(k=>`<option value="${k}" lang="${k}">${L[k][0]}</option>`).join('');
+$('lang').onchange=e=>{S.lang=e.target.value;save();home()};
+$('play').onclick=()=>{const l=live();open(l||nextLevel()||'4-11',!!l)};
+$('daily').onclick=()=>open('d'+today(),true);
+$('gardens').onclick=e=>{const b=e.target.closest('[data-l]');if(b)open(b.dataset.l,live()==b.dataset.l)};
+$('sizes').onclick=e=>{const z=e.target.id[1];if(e.target.id)if('sml'.includes(z)&&e.target.tagName=='BUTTON')open('f-'+z+'-'+Date.now().toString(36))};
+$('back').onclick=()=>{home();scrollTo(0,0);$('play').focus({preventScroll:true})};
+$('snd').onclick=()=>{S.snd=!S.snd;paint(true);note(523)};
+$('undo').onclick=()=>{const c=S.cur,i=c.hist.pop();if(i===undefined)return;lv.grp(i).forEach(j=>c.off[j]--);c.n--;for(const j of lv.grp(i))if(c.off[j]<0)c.off[j]+=4;paint()};
+$('again').onclick=$('re').onclick=()=>open(lv.id);
+$('hint').onclick=hint;
+$('next').onclick=()=>{const n=lv.id[0]=='d'?null:nxt();if(n)open(n);else{home();scrollTo(0,0)}};
+$('copy').onclick=async()=>{const s=`Arık · ${lv.id[0]=='d'?tr('daily')+' '+lv.id.slice(1):$('name').textContent}\n${'✿'.repeat(S.cur.won)}${'·'.repeat(3-S.cur.won)}  ${tr('turns')} ${S.cur.n} / ${tr('target')} ${lv.par}`;
+ let ok=false;try{await navigator.clipboard.writeText(s);ok=true}catch{const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+ if(ok)$('copy').textContent=tr('copied')};
+const focusT=i=>{els[cp]?.setAttribute('tabindex',-1);cp=i;els[i].setAttribute('tabindex',0);els[i].focus({preventScroll:true})};
+$('board').addEventListener('click',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.dataset.i;if(els[cp])els[cp].setAttribute('tabindex',-1);cp=i;t.setAttribute('tabindex',0);turn(i)});
+$('board').addEventListener('keydown',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.dataset.i,d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);
+ if(d>=0){e.preventDefault();let n=lv.go(i,d);while(n>=0&&!els[n])n=lv.go(n,d);if(n>=0)focusT(n)}
+ else if(e.key==' '||e.key=='Enter'){e.preventDefault();turn(i)}});
+addEventListener('keydown',e=>{if(view=='game'&&(e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();$('undo').click()}});
+
+/* ---------- start ---------- */
+function boot(d){const o=d?.S||load()||{};S={lang:L[o.lang]?o.lang:guess(),snd:o.snd??true,best:o.best||{},cur:o.cur||null};
+ $('lang').value=S.lang;if(d?.view=='game'&&S.cur)open(S.cur.id,true);else home()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,view}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body>
+</html>
